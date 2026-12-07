@@ -76,7 +76,7 @@ result_large_err = "allow"
 serde_json = "1.0.150"
 tempfile = "3.27.0"
 tokio = { version = "1.52.3", features = ["test-util"] }
-rcgen = "0.14.8"
+rcgen = "0.14.12"
 reqwest = { version = "0.13.3", default-features = false, features = [
 	"cookies",
 	"form",
