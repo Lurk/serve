@@ -32,7 +32,7 @@ tracing-appender = "0.2.5"
 thiserror = "2.0.18"
 tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread", "time"] }
 tokio-util = "0.7.18"
-futures-util = { version = "0.3.32", default-features = false, features = [
+futures-util = { version = "0.3.34", default-features = false, features = [
 	"sink",
 ] }
 hyper = { version = "1.10.1", features = ["client", "http1"] }
