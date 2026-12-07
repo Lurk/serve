@@ -49,7 +49,7 @@ rustls = { version = "0.23", default-features = false, features = [
 	"tls12",
 	"logging",
 ] }
-rustls-pki-types = "1.14.1"
+rustls-pki-types = "1.16.0"
 serde = { version = "1.0.228", features = ["derive"] }
 sha2 = "0.11.0"
 tokio-tungstenite = "0.30.0"
