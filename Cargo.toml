@@ -30,7 +30,7 @@ tracing-subscriber = "0.3.23"
 tracing-log = "0.2.0"
 tracing-appender = "0.2.5"
 thiserror = "2.0.21"
-tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread", "time"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
 tokio-util = "0.7.18"
 futures-util = { version = "0.3.34", default-features = false, features = [
 	"sink",
@@ -75,7 +75,7 @@ result_large_err = "allow"
 [dev-dependencies]
 serde_json = "1.0.157"
 tempfile = "3.27.0"
-tokio = { version = "1.52.3", features = ["test-util"] }
+tokio = { version = "1.54.1", features = ["test-util"] }
 rcgen = "0.14.12"
 reqwest = { version = "0.13.5", default-features = false, features = [
 	"cookies",
