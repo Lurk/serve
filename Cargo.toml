@@ -36,7 +36,7 @@ futures-util = { version = "0.3.34", default-features = false, features = [
 	"sink",
 ] }
 hyper = { version = "1.13.1", features = ["client", "http1"] }
-hyper-util = { version = "0.1.20", features = [
+hyper-util = { version = "0.1.21", features = [
 	"client-legacy",
 	"http1",
 	"tokio",
