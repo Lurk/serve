@@ -78,6 +78,11 @@
              border-bottom: 1px solid var(--border); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .sort-controls { float: right; }
+    #assets td:nth-child(2) { overflow-wrap: anywhere; }
+    @media (min-width: 1200px) {
+      #section-traffic { display: flex; gap: 2em; align-items: flex-start; }
+      #section-traffic > .panel { flex: 1 1 0; min-width: 0; }
+    }
     .warn { background: var(--warn-bg); color: var(--warn-fg);
             padding: 0.5em 0.8em; border-radius: 4px; margin: 0.5em 0;
             font-size: 0.9em; }
