@@ -47,7 +47,7 @@ pub fn percentile_ms(hist: &[u64], p: f64) -> f64 {
             };
             let upper = LAT_BOUNDS_MS[i] as f64;
             let within = (rank - cum as f64) / c as f64;
-            return lower + within * (upper - lower);
+            return within.mul_add(upper - lower, lower);
         }
         cum = next;
     }

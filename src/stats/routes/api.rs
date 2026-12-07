@@ -570,7 +570,10 @@ mod tests {
             .unwrap();
         let body: serde_json::Value = serde_json::from_str(&body_string(resp).await).unwrap();
         assert_eq!(body["enabled"], false);
-        assert!(body["rows"].as_array().unwrap().is_empty());
+        assert_eq!(
+            body["rows"].as_array().unwrap().as_slice(),
+            &[] as &[serde_json::Value]
+        );
     }
 
     #[tokio::test]
@@ -689,6 +692,9 @@ mod tests {
         assert!(local["summary"]["ttfb_p95"].as_f64().unwrap() < 10.0);
         // not_modified_rate for local = 5 of 10 requests were 304 -> 0.5
         assert!((local["summary"]["not_modified_rate"].as_f64().unwrap() - 0.5).abs() < 1e-6);
-        assert!(!proxy["timeseries"].as_array().unwrap().is_empty());
+        assert_ne!(
+            proxy["timeseries"].as_array().unwrap().as_slice(),
+            &[] as &[serde_json::Value]
+        );
     }
 }
