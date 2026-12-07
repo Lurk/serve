@@ -2,7 +2,7 @@
 name = "serve"
 authors = ["Serhiy Barhamon"]
 description = "A simple tool to serve static files from a directory."
-rust-version = "1.89.0"                                               # smol_str 0.3.6 requires 1.89
+rust-version = "1.91.0"                                               # notify 9.0.0 requires 1.91
 repository = "https://github.com/Lurk/serve.git"
 license = "MIT"
 keywords = ["http", "server", "static", "tls", "proxy"]
