@@ -1,7 +1,7 @@
 use crate::errors::ServeError;
 use argon2::{
     Argon2,
-    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
+    password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -26,9 +26,8 @@ pub fn constant_time_eq(a: &str, b: &str) -> bool {
 /// # Errors
 /// Returns error if argon2 hashing fails.
 pub fn hash_password(password: &str) -> Result<String, ServeError> {
-    let salt = SaltString::generate(&mut OsRng);
     let hash = Argon2::default()
-        .hash_password(password.as_bytes(), &salt)
+        .hash_password(password.as_bytes())
         .map_err(|e| ServeError::Stats(format!("argon2 hash failed: {e}")))?
         .to_string();
     Ok(hash)
