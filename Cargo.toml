@@ -57,7 +57,7 @@ toml = "1.2.3"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 argon2 = "0.6.0"
 subtle = "2.6.1"
-rand = "0.10.4"
+rand = "0.10.5"
 smol_str = { version = "0.3.7", default-features = false }
 base64 = "0.23.1"
 http-body = "1.1.0"
