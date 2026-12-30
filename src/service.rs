@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::config::{InitArgs, InstallArgs, ServeArgs, ValidateArgs};
-use crate::errors::ServeError;
+use serve::ServeError;
 
 const BINARY_INSTALL_PATH: &str = "/usr/local/bin/serve";
 

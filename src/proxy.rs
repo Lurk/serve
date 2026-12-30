@@ -22,12 +22,10 @@ use tokio_tungstenite::{
     },
 };
 
-#[allow(dead_code)] // used as serde default
 const fn default_strip_prefix() -> bool {
     true
 }
 
-#[allow(dead_code)] // constructed by serde
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ProxyRoute {
     pub path: String,
