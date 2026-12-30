@@ -54,7 +54,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 sha2 = "0.11.3"
 tokio-tungstenite = "0.30.0"
 toml = "1.2.3"
-rusqlite = { version = "0.43.0", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 argon2 = "0.6.0"
 subtle = "2.6.1"
 rand = "0.10.5"
@@ -63,7 +63,7 @@ base64 = "0.23.1"
 http-body = "1.1.0"
 bytes = "1.12.2"
 r2d2 = "0.8.10"
-r2d2_sqlite = "0.38.0"
+r2d2_sqlite = "0.39.0"
 x509-parser = "0.18.1"
 maxminddb = "0.35.0"
 
