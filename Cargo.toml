@@ -73,7 +73,7 @@ nursery = { level = "warn", priority = -1 }
 result_large_err = "allow"
 
 [dev-dependencies]
-serde_json = "1.0.157"
+serde_json = "1.0.158"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["test-util"] }
 rcgen = "0.14.12"
