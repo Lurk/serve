@@ -4,7 +4,7 @@ use clap::{Args, Parser, Subcommand};
 use clap_verbosity_flag::Verbosity;
 use serde::{Deserialize, Serialize};
 
-use crate::{errors::ServeError, proxy::ProxyRoute, stats::config::StatsConfig, tls::Tls};
+use serve::{ProxyRoute, ServeError, StatsConfig, tls::Tls};
 
 #[derive(Args, Debug, Clone)]
 pub struct InitArgs {

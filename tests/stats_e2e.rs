@@ -1,15 +1,12 @@
-use tower_http::services::ServeDir;
+use serve::{StaticFilesConfig, build_app};
 
-fn build_app_for_test(
-    serve_dir: &std::path::Path,
-    stats_router: axum::Router,
-    recorder_layer: serve::stats::StatsRecorderLayer,
-) -> axum::Router {
-    let files = ServeDir::new(serve_dir);
-    axum::Router::new()
-        .merge(stats_router)
-        .fallback_service(files)
-        .layer(recorder_layer)
+fn static_files(dir: &std::path::Path) -> StaticFilesConfig {
+    StaticFilesConfig {
+        path: dir.to_path_buf(),
+        not_found: None,
+        ok: false,
+        compression: true,
+    }
 }
 
 fn client() -> reqwest::Client {
@@ -52,7 +49,12 @@ async fn e2e_recording_round_trip() {
     let stats = serve::stats::StatsHandle::start(&stats_cfg, false)
         .await
         .unwrap();
-    let app = build_app_for_test(&serve_dir, stats.router.clone(), stats.recorder_layer());
+    let app = build_app(
+        &static_files(&serve_dir),
+        &[],
+        Some(stats.router.clone()),
+        Some(stats.recorder_layer()),
+    );
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -124,7 +126,12 @@ async fn e2e_login_dashboard_excludes_stats_paths() {
     let stats = serve::stats::StatsHandle::start(&stats_cfg, false)
         .await
         .unwrap();
-    let app = build_app_for_test(&serve_dir, stats.router.clone(), stats.recorder_layer());
+    let app = build_app(
+        &static_files(&serve_dir),
+        &[],
+        Some(stats.router.clone()),
+        Some(stats.recorder_layer()),
+    );
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -219,7 +226,12 @@ async fn e2e_restart_preserves_recorded_data() {
         let stats = serve::stats::StatsHandle::start(&stats_cfg, false)
             .await
             .unwrap();
-        let app = build_app_for_test(&serve_dir, stats.router.clone(), stats.recorder_layer());
+        let app = build_app(
+            &static_files(&serve_dir),
+            &[],
+            Some(stats.router.clone()),
+            Some(stats.recorder_layer()),
+        );
 
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -271,7 +283,12 @@ async fn e2e_custom_url_prefix_skips_and_serves() {
     let stats = serve::stats::StatsHandle::start(&stats_cfg, false)
         .await
         .unwrap();
-    let app = build_app_for_test(&serve_dir, stats.router.clone(), stats.recorder_layer());
+    let app = build_app(
+        &static_files(&serve_dir),
+        &[],
+        Some(stats.router.clone()),
+        Some(stats.recorder_layer()),
+    );
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
