@@ -259,14 +259,14 @@
 
   function msfmt(v) {
     if (v == null) return '—';
-    if (v < 1) return '&lt;1 ms';
+    if (v < 1) return Math.round(v * 1000) + ' µs';
     if (v < 1000) return v.toFixed(v < 10 ? 1 : 0) + ' ms';
     return (v / 1000).toFixed(2) + ' s';
   }
 
-  // Plain-text variant for SVG axis ticks (textContent, no HTML entities).
   function msAxisFmt(v) {
     if (v === 0) return '0';
+    if (v < 1) return Math.round(v * 1000) + ' µs';
     if (v < 1000) return v.toFixed(v < 10 ? 1 : 0) + ' ms';
     return (v / 1000).toFixed(2) + ' s';
   }
@@ -526,9 +526,7 @@
     const xAt = i => layout.left + xStep * i;
     const yAt = v => layout.top + layout.plotH - (v / max) * layout.plotH;
 
-    // Drawn first so areas paint on top. Axis labels go in via textContent, so
-    // they need a plain-text formatter (not `valueFmt`, which may emit HTML
-    // entities like `&lt;1 ms` for tooltips).
+    // Drawn first so areas paint on top.
     const labelFmt = opts.axisFmt || (metric === 'bytes' ? fmt.bytes : fmt.int);
     yTicks.forEach(v => {
       const y = yAt(v);

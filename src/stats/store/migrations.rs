@@ -178,10 +178,55 @@ pub(super) const MIGRATIONS: &[(i64, &str)] = &[
         CREATE INDEX idx_source_day_ts ON source_day(ts);
         ",
     ),
+    (
+        7,
+        r"
+        -- Latency moved from 13 millisecond buckets to 18 microsecond ones, so
+        -- existing columns change meaning. Old counts can't be split into the
+        -- finer buckets; drop them and start over.
+        DELETE FROM source_minute;
+        ALTER TABLE source_minute ADD COLUMN ttfb13 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN ttfb14 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN ttfb15 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN ttfb16 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN ttfb17 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN total13 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN total14 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN total15 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN total16 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_minute ADD COLUMN total17 INTEGER NOT NULL DEFAULT 0;
+
+        DELETE FROM source_hour;
+        ALTER TABLE source_hour ADD COLUMN ttfb13 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN ttfb14 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN ttfb15 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN ttfb16 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN ttfb17 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN total13 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN total14 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN total15 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN total16 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_hour ADD COLUMN total17 INTEGER NOT NULL DEFAULT 0;
+
+        DELETE FROM source_day;
+        ALTER TABLE source_day ADD COLUMN ttfb13 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN ttfb14 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN ttfb15 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN ttfb16 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN ttfb17 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN total13 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN total14 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN total15 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN total16 INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE source_day ADD COLUMN total17 INTEGER NOT NULL DEFAULT 0;
+        ",
+    ),
 ];
 
 #[cfg(test)]
 mod tests {
+    use super::MIGRATIONS;
+    use crate::stats::latency::N_BUCKETS;
     use crate::stats::store::Store;
     use tempfile::tempdir;
 
@@ -267,7 +312,7 @@ mod tests {
     fn migration_v5_creates_country_tables() {
         let dir = tempdir().unwrap();
         let store = Store::open(&dir.path().join("s.db")).unwrap();
-        assert_eq!(store.schema_version().unwrap(), 6);
+        assert!(store.schema_version().unwrap() >= 5);
         let conn = store.conn_for_test();
         for tbl in ["country_minute", "country_hour", "country_day"] {
             let n: i64 = conn
@@ -280,6 +325,53 @@ mod tests {
             assert_eq!(n, 1, "missing table {tbl}");
         }
         drop(conn);
+    }
+
+    #[test]
+    fn migration_7_resets_latency_and_keeps_traffic() {
+        let dir = tempdir().unwrap();
+        let db = dir.path().join("stats.db");
+
+        let conn = rusqlite::Connection::open(&db).unwrap();
+        conn.execute_batch("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY);")
+            .unwrap();
+        for (version, sql) in MIGRATIONS.iter().filter(|(v, _)| *v <= 6) {
+            conn.execute_batch(sql).unwrap();
+            conn.execute("INSERT INTO schema_migrations VALUES (?1)", [version])
+                .unwrap();
+        }
+        conn.execute_batch(
+            "INSERT INTO bucket_hour VALUES (3600, '/a', 2, 1, 10);
+             INSERT INTO country_hour VALUES (3600, 'US', 2, 1, 10);
+             INSERT INTO source_minute (ts, source, requests, not_modified) VALUES (60, 'local', 1, 0);
+             INSERT INTO source_hour (ts, source, requests, not_modified) VALUES (3600, 'local', 1, 0);
+             INSERT INTO source_day (ts, source, requests, not_modified) VALUES (0, 'local', 1, 0);",
+        )
+        .unwrap();
+        drop(conn);
+
+        let store = Store::open(&db).unwrap();
+        assert_eq!(store.schema_version().unwrap(), 7);
+        let conn = store.conn_for_test();
+        let count = |tbl: &str| -> i64 {
+            conn.query_row(&format!("SELECT COUNT(*) FROM {tbl}"), [], |r| r.get(0))
+                .unwrap()
+        };
+        assert_eq!(count("bucket_hour"), 1);
+        assert_eq!(count("country_hour"), 1);
+        for tbl in ["source_minute", "source_hour", "source_day"] {
+            assert_eq!(count(tbl), 0, "{tbl} not reset");
+            for metric in ["ttfb", "total"] {
+                let cols: i64 = conn
+                    .query_row(
+                        "SELECT COUNT(*) FROM pragma_table_info(?1) WHERE name GLOB ?2",
+                        [tbl, &format!("{metric}[0-9]*")],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(usize::try_from(cols).unwrap(), N_BUCKETS, "{tbl}.{metric}");
+            }
+        }
     }
 
     #[test]
