@@ -13,13 +13,13 @@ impl Clock for SystemClock {
     }
 }
 
-/// Monotonic millisecond source, used to measure request latency.
+/// Monotonic microsecond source, used to measure request latency.
 ///
 /// Separate from `Clock` (wall-clock seconds) because durations need a monotonic
 /// base and a finer unit, and because tests must script elapsed values
 /// deterministically.
 pub trait MonoClock: Send + Sync + 'static {
-    fn now_ms(&self) -> u64;
+    fn now_us(&self) -> u64;
 }
 
 pub struct SystemMonoClock {
@@ -42,8 +42,8 @@ impl Default for SystemMonoClock {
 }
 
 impl MonoClock for SystemMonoClock {
-    fn now_ms(&self) -> u64 {
-        u64::try_from(self.base.elapsed().as_millis()).unwrap_or(u64::MAX)
+    fn now_us(&self) -> u64 {
+        u64::try_from(self.base.elapsed().as_micros()).unwrap_or(u64::MAX)
     }
 }
 
@@ -97,7 +97,7 @@ mod mock {
     }
 
     impl MonoClock for MockMono {
-        fn now_ms(&self) -> u64 {
+        fn now_us(&self) -> u64 {
             let mut q = self.values.lock().expect("mock mono lock");
             #[allow(clippy::option_if_let_else)]
             if let Some(v) = q.pop_front() {
@@ -131,18 +131,18 @@ mod tests {
     #[test]
     fn mock_mono_returns_scripted_values_in_order() {
         let m = MockMono::new(vec![100, 110, 150]);
-        assert_eq!(m.now_ms(), 100);
-        assert_eq!(m.now_ms(), 110);
-        assert_eq!(m.now_ms(), 150);
+        assert_eq!(m.now_us(), 100);
+        assert_eq!(m.now_us(), 110);
+        assert_eq!(m.now_us(), 150);
         // Past the end, it repeats the last value (defensive: extra body polls).
-        assert_eq!(m.now_ms(), 150);
+        assert_eq!(m.now_us(), 150);
     }
 
     #[test]
     fn system_mono_is_monotonic_nondecreasing() {
         let c = SystemMonoClock::new();
-        let a = c.now_ms();
-        let b = c.now_ms();
+        let a = c.now_us();
+        let b = c.now_us();
         assert!(b >= a);
     }
 }

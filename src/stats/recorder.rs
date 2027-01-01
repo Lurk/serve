@@ -24,10 +24,10 @@ pub struct StatEvent {
     pub bytes: u64,
     /// Resolved client country (ISO alpha-2), or `None` when geo is disabled.
     pub country: Option<SmolStr>,
-    /// Request received -> response headers ready (ms).
-    pub ttfb_ms: u32,
-    /// Request received -> response body fully sent (ms).
-    pub total_ms: u32,
+    /// Request received -> response headers ready (µs).
+    pub ttfb_us: u32,
+    /// Request received -> response body fully sent (µs).
+    pub total_us: u32,
     /// Response status was 304 Not Modified.
     pub not_modified: bool,
     /// Origin that served the request: `"local"` or `"proxy:<route>"`.
@@ -318,7 +318,7 @@ where
             self.handle.resolve_country(&req)
         };
         let handle = self.handle.clone();
-        let start_ms = handle.mono.now_ms();
+        let start_us = handle.mono.now_us();
         let fut = self.inner.call(req);
 
         Box::pin(async move {
@@ -326,7 +326,7 @@ where
             let on_done: Box<dyn FnOnce(u64) + Send> = if skip {
                 Box::new(|_| {})
             } else {
-                let ttfb_ms = u32::try_from(handle.mono.now_ms().saturating_sub(start_ms))
+                let ttfb_us = u32::try_from(handle.mono.now_us().saturating_sub(start_us))
                     .unwrap_or(u32::MAX);
                 let source = response
                     .extensions()
@@ -339,16 +339,16 @@ where
                 let not_modified = status_code == 304;
                 let mono = handle.mono.clone();
                 Box::new(move |bytes| {
-                    let total_ms =
-                        u32::try_from(mono.now_ms().saturating_sub(start_ms)).unwrap_or(u32::MAX);
+                    let total_us =
+                        u32::try_from(mono.now_us().saturating_sub(start_us)).unwrap_or(u32::MAX);
                     let event = StatEvent {
                         minute_ts,
                         path,
                         status_class,
                         bytes,
                         country,
-                        ttfb_ms,
-                        total_ms,
+                        ttfb_us,
+                        total_us,
                         not_modified,
                         source,
                     };
@@ -556,8 +556,8 @@ mod tests {
             status_class: 2,
             bytes: 0,
             country: None,
-            ttfb_ms: 0,
-            total_ms: 0,
+            ttfb_us: 0,
+            total_us: 0,
             not_modified: false,
             source: "local".into(),
         })
@@ -716,7 +716,7 @@ mod tests {
         use std::sync::Arc;
 
         let (tx, mut rx) = mpsc::channel::<StatEvent>(8);
-        // now_ms call order: entry=100, after-await(ttfb)=130, on_done(total)=180.
+        // now_us call order: entry=100, after-await(ttfb)=130, on_done(total)=180.
         let mono = Arc::new(MockMono::new(vec![100, 130, 180]));
         let handle =
             RecorderHandle::new(tx, Arc::new(SystemClock), Arc::from("/__stats__")).with_mono(mono);
@@ -742,8 +742,8 @@ mod tests {
             .unwrap();
 
         let ev = rx.recv().await.unwrap();
-        assert_eq!(ev.ttfb_ms, 30);
-        assert_eq!(ev.total_ms, 80);
+        assert_eq!(ev.ttfb_us, 30);
+        assert_eq!(ev.total_us, 80);
         assert!(ev.not_modified);
         assert_eq!(ev.source.as_str(), "local");
     }

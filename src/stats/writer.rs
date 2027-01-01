@@ -118,8 +118,8 @@ impl WriterTask {
             status_class,
             bytes,
             country,
-            ttfb_ms,
-            total_ms,
+            ttfb_us,
+            total_us,
             not_modified,
             source,
         } = ev;
@@ -135,8 +135,8 @@ impl WriterTask {
                     .or_default(),
             );
         }
-        let ttfb_i = crate::stats::latency::bucket_index(u64::from(ttfb_ms));
-        let tot_i = crate::stats::latency::bucket_index(u64::from(total_ms));
+        let ttfb_i = crate::stats::latency::bucket_index(u64::from(ttfb_us));
+        let tot_i = crate::stats::latency::bucket_index(u64::from(total_us));
         let s = self.source_map.entry((minute_ts, source)).or_default();
         s.requests = s.requests.saturating_add(1);
         if not_modified {
@@ -297,8 +297,8 @@ mod tests {
             status_class: sc,
             bytes,
             country: None,
-            ttfb_ms: 0,
-            total_ms: 0,
+            ttfb_us: 0,
+            total_us: 0,
             not_modified: false,
             source: "local".into(),
         }
@@ -311,8 +311,8 @@ mod tests {
             status_class: sc,
             bytes,
             country: Some(cc.into()),
-            ttfb_ms: 0,
-            total_ms: 0,
+            ttfb_us: 0,
+            total_us: 0,
             not_modified: false,
             source: "local".into(),
         }
@@ -526,10 +526,10 @@ mod tests {
         let store = Arc::new(Store::open(&dir.path().join("s.db")).unwrap());
         let (_tx, rx) = mpsc::channel::<StatEvent>(8);
         let mut t = task(rx, store.clone(), CancellationToken::new());
-        // ttfb 3ms -> bucket 1 ([1,5)); total 30ms -> bucket 4 ([25,50)); 304; source local.
+        // ttfb 70us -> bucket 1 ([50us,100us)); total 700us -> bucket 4 ([500us,1ms)); 304; source local.
         let mut ev = ev(60, "/a", 3, 0);
-        ev.ttfb_ms = 3;
-        ev.total_ms = 30;
+        ev.ttfb_us = 70;
+        ev.total_us = 700;
         ev.not_modified = true;
         let ev2 = ev.clone();
         t.ingest(ev);

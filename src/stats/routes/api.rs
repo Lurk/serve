@@ -646,7 +646,7 @@ mod tests {
         let mut local_ttfb = [0u64; N_BUCKETS];
         local_ttfb[1] = 10;
         let mut slow_ttfb = [0u64; N_BUCKETS];
-        slow_ttfb[12] = 5;
+        slow_ttfb[N_BUCKETS - 1] = 5;
         st.store
             .upsert_source(&[
                 SourceRow {
